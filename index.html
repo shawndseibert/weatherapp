@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Radar Only</title>
+    <style>
+        /* Disable text selection for all elements */
+        * {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background: #181a20;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #23262f;
+            border-radius: 32px;
+            box-shadow: 0 2px 16px rgba(0,0,0,0.4);
+        }
+        .panel {
+            border: 1px solid #2c2f36;
+            border-radius: 28px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            background: #22242b;
+        }
+        .panel-header {
+            background: #23262f;
+            padding: 18px 28px;
+            font-weight: 600;
+            color: #e0e0e0;
+            font-size: 1.2rem;
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+        }
+        .panel-content {
+            padding: 24px;
+            color: #e0e0e0;
+            border-bottom-left-radius: 28px;
+            border-bottom-right-radius: 28px;
+        }
+        a {
+            color: #7fb3ff;
+        }
+        a:visited {
+            color: #b39ddb;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            background: #23262f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2c2f36;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="panel" id="dev-panel" style="display:none;">
+            <div class="panel-header">
+                <span>Dev Panel</span>
+            </div>
+            <div class="panel-content">
+                <label for="dev-temp">Test Temp Gradient:</label>
+                <input type="range" id="dev-temp" min="-50" max="150" value="72" style="width:220px; accent-color:#a259e6;">
+                <span id="dev-temp-value" style="font-size:2rem; font-weight:700; margin-left:12px;">72°F</span>
+                <p style="margin-top:10px;font-size:0.95rem;color:#aaa;">Press <strong>`</strong> to show/hide this menu.</p>
+            </div>
+        </div>
+        <div class="panel active" id="radar-panel">
+            <div class="panel-header">
+                <span>Weather Radar</span>
+            </div>
+            <div class="panel-content">
+                <div style="display: flex; flex-direction: column; gap: 18px; align-items: center; margin-bottom: 24px;">
+                    <div id="location-info" style="font-size:1.1rem; color:#7fb3ff; margin-bottom:10px; text-align:center;"></div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size:1.15rem; font-weight:600;">Current Weather:</span>
+                        <span id="current-temp" style="font-size:2rem; font-weight:700; margin-left:12px;">72°F</span>
+                        <span style="margin-left:10px; color:#aaa;">Sunny</span>
+                        <span style="margin-left:14px; display:flex; align-items:center;">
+                            <!-- Sun SVG icon -->
+                            <svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+                                <circle cx="32" cy="32" r="16" fill="#FFD600"/>
+                                <g stroke="#FFD600" stroke-width="4">
+                                    <line x1="32" y1="6" x2="32" y2="18"/>
+                                    <line x1="32" y1="46" x2="32" y2="58"/>
+                                    <line x1="6" y1="32" x2="18" y2="32"/>
+                                    <line x1="46" y1="32" x2="58" y2="32"/>
+                                    <line x1="14" y1="14" x2="22" y2="22"/>
+                                    <line x1="42" y1="42" x2="50" y2="50"/>
+                                    <line x1="14" y1="50" x2="22" y2="42"/>
+                                    <line x1="42" y1="22" x2="50" y2="14"/>
+                                </g>
+                            </svg>
+                        </span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size:1.15rem; font-weight:600;">Forecast:</span>
+                        <span id="forecast-temp" style="font-size:2rem; font-weight:700; margin-left:12px;">75°F</span>
+                        <span style="margin-left:10px; color:#aaa;">Partly Cloudy</span>
+                        <span style="margin-left:14px; display:flex; align-items:center;">
+                            <!-- Cloud SVG icon -->
+                            <svg viewBox="0 0 64 64" width="40" height="40" fill="none">
+                                <ellipse cx="40" cy="40" rx="16" ry="12" fill="#B0BEC5"/>
+                                <ellipse cx="28" cy="44" rx="12" ry="9" fill="#90A4AE"/>
+                                <ellipse cx="20" cy="38" rx="8" ry="6" fill="#CFD8DC"/>
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+                <!-- Free radar widget from Windy.com -->
+                <iframe width="100%" height="400" src="https://embed.windy.com/embed.html?type=map&location=coordinates&zoom=4&overlay=radar&product=ecmwf&level=surface&lat=39.8283&lon=-98.5795" frameborder="0" style="border-radius:8px;" allowfullscreen></iframe>
+                <p style="font-size:12px;color:#888;margin-top:8px;">Radar map powered by <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy.com</a></p>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Fetch user's city, state, and coordinates using ip-api.com
+        fetch('http://ip-api.com/json/?fields=city,regionName,lat,lon')
+            .then(response => response.json())
+            .then(data => {
+                const locationElem = document.getElementById('location-info');
+                if (locationElem && data.city && data.regionName) {
+                    locationElem.textContent = `Location: ${data.city}, ${data.regionName}`;
+                }
+                // Zoom radar to user's location
+                if (data.lat && data.lon) {
+                    const radarIframe = document.querySelector('#radar-panel iframe');
+                    if (radarIframe) {
+                        radarIframe.src = `https://embed.windy.com/embed.html?type=map&location=coordinates&zoom=8&overlay=radar&product=ecmwf&level=surface&lat=${data.lat}&lon=${data.lon}`;
+                    }
+                }
+            })
+            .catch(() => {
+                const locationElem = document.getElementById('location-info');
+                if (locationElem) {
+                    locationElem.textContent = '';
+                }
+            });
+        // Dev Panel show/hide logic
+        document.addEventListener('keydown', function(e) {
+            if (e.key === '`') {
+                const devPanel = document.getElementById('dev-panel');
+                if (devPanel) {
+                    devPanel.style.display = (devPanel.style.display === 'none') ? 'block' : 'none';
+                }
+            }
+        });
+
+        // Dev Panel temp gradient test logic
+        document.addEventListener('DOMContentLoaded', function() {
+            const devTempInput = document.getElementById('dev-temp');
+            const devTempValue = document.getElementById('dev-temp-value');
+            if (devTempInput && devTempValue) {
+                devTempInput.addEventListener('input', function() {
+                    const temp = parseInt(devTempInput.value) || 0;
+                    devTempValue.textContent = temp + '°F';
+                    devTempValue.style.color = tempToColor(temp);
+                });
+                // Initialize color
+                devTempValue.style.color = tempToColor(parseInt(devTempInput.value));
+            }
+        });
+        // Temperature gradient function
+        function tempToColor(tempF) {
+            // Gradient stops
+            const stops = [
+                { t: -50, c: '#a259e6' }, // purple
+                { t: 0,   c: '#a259e6' }, // purple
+                { t: 30,  c: '#1565c0' }, // blue
+                { t: 40,  c: '#4fc3f7' }, // light blue
+                { t: 50,  c: '#f5f5f5' }, // cool white
+                { t: 70,  c: '#FFD600' }, // warm yellow
+                { t: 110, c: '#ff1744' }, // red
+                { t: 150, c: '#a259e6' }  // purple
+            ];
+            for (let i = 1; i < stops.length; i++) {
+                if (tempF <= stops[i].t) {
+                    const prev = stops[i-1];
+                    const next = stops[i];
+                    const ratio = (tempF - prev.t) / (next.t - prev.t);
+                    return interpolateColor(prev.c, next.c, ratio);
+                }
+            }
+            return stops[stops.length-1].c;
+        }
+        function interpolateColor(a, b, t) {
+            const ah = a.replace('#','');
+            const bh = b.replace('#','');
+            const ar = parseInt(ah.substring(0,2),16), ag = parseInt(ah.substring(2,4),16), ab = parseInt(ah.substring(4,6),16);
+            const br = parseInt(bh.substring(0,2),16), bg = parseInt(bh.substring(2,4),16), bb = parseInt(bh.substring(4,6),16);
+            const rr = Math.round(ar + (br-ar)*t);
+            const rg = Math.round(ag + (bg-ag)*t);
+            const rb = Math.round(ab + (bb-ab)*t);
+            return `rgb(${rr},${rg},${rb})`;
+        }
+        function setTempColor(tempElem, tempF) {
+            tempElem.style.color = tempToColor(tempF);
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentTempElem = document.getElementById('current-temp');
+            const forecastTempElem = document.getElementById('forecast-temp');
+            if (currentTempElem) {
+                const tempMatch = currentTempElem.textContent.match(/(\d+)/);
+                if (tempMatch) setTempColor(currentTempElem, parseInt(tempMatch[1]));
+            }
+            if (forecastTempElem) {
+                const tempMatch = forecastTempElem.textContent.match(/(\d+)/);
+                if (tempMatch) setTempColor(forecastTempElem, parseInt(tempMatch[1]));
+            }
+        });
+    </script>
+</body>
+</html>
